@@ -1,14 +1,14 @@
 import { formatParentsText } from '../parser/format.js';
 
 const cases = [
-  ['(ALM) pairis nedi & Titin Sumantri.', '(Alm.) Bpk. Pairis Nedi & Ibu Titin Sumantri'],
+  ['(ALM) pairis nedi & Titin Sumantri.', '(Alm) Bpk. Pairis Nedi & Ibu Titin Sumantri'],
   ["Mu'aridin &Aryanti", "Bpk. Mu'aridin & Ibu Aryanti"],
   [
     'Bpk. Romli (alm) dan ibuk. Mulyana (R.m mang iwan)',
-    'Bpk. Romli (Alm.) dan Ibu Mulyana (Rm. Mang Iwan)',
+    'Bpk. Romli (Alm) dan Ibu Mulyana (Rm. Mang Iwan)',
   ],
-  ['alm. pairis nedi & titin sumantri', '(Alm.) Bpk. Pairis Nedi & Ibu Titin Sumantri'],
-  ['(Almh) siti & budi', '(Almh.) Bpk. Siti & Ibu Budi'],
+  ['alm. pairis nedi & titin sumantri', '(Alm) Bpk. Pairis Nedi & Ibu Titin Sumantri'],
+  ['(Almh) siti & budi', '(Almh) Bpk. Siti & Ibu Budi'],
 ];
 
 let failed = 0;

@@ -638,10 +638,11 @@ export class ZeyaInvitationEditor {
       }),
     );
 
-    // Acara 1 & 2
+    // Acara 1, 2, 3 (& 4)
     const event1 = data.events?.[0] || {};
     const event2 = data.events?.[1] || {};
     const event3 = data.events?.[2] || {};
+    const event4 = data.events?.[3] || {};
     const acaraFields = {
       _nama_acara_1: event1.name || '',
       _tanggal_acara_1: event1.dateISO || '',
@@ -651,7 +652,7 @@ export class ZeyaInvitationEditor {
       _gmaps_link_acara_1: event1.maps || '',
       _gmaps_embed_acara_1: event1.mapsEmbed || '',
     };
-    if (event2?.name) {
+    if (event2?.name || hasEventPayload(event2)) {
       acaraFields._acara_kedua = 'yes';
       acaraFields._nama_acara_2 = event2.name || '';
       acaraFields._tanggal_acara_2 = event2.dateISO || '';
@@ -661,12 +662,35 @@ export class ZeyaInvitationEditor {
       acaraFields._gmaps_link_acara_2 = event2.maps || '';
       acaraFields._gmaps_embed_acara_2 = event2.mapsEmbed || '';
     }
+
+    const acara3InSameForm = !formIds.acara3 || formIds.acara3 === formIds.acara;
+    if (acara3InSameForm && (event3?.name || hasEventPayload(event3))) {
+      acaraFields._acara_ketiga = 'yes';
+      acaraFields._nama_acara_3 = event3.name || 'Ngunduh Mantu';
+      acaraFields._tanggal_acara_3 = event3.dateISO || '';
+      acaraFields._waktu_acara_3 = event3.time || '';
+      acaraFields._lokasi_acara_3 = formatAddress(event3.place || '');
+      acaraFields._alamat_acara_3 = formatAddress(event3.address || '');
+      acaraFields._gmaps_link_acara_3 = event3.maps || '';
+      acaraFields._gmaps_embed_acara_3 = event3.mapsEmbed || '';
+    }
+
+    if (acara3InSameForm && (event4?.name || hasEventPayload(event4))) {
+      acaraFields._acara_keempat = 'yes';
+      acaraFields._nama_acara_4 = event4.name || '';
+      acaraFields._tanggal_acara_4 = event4.dateISO || '';
+      acaraFields._waktu_acara_4 = event4.time || '';
+      acaraFields._lokasi_acara_4 = formatAddress(event4.place || '');
+      acaraFields._alamat_acara_4 = formatAddress(event4.address || '');
+      acaraFields._gmaps_link_acara_4 = event4.maps || '';
+      acaraFields._gmaps_embed_acara_4 = event4.mapsEmbed || '';
+    }
+
     await run('acara', () => this.submitForm(postId, formIds.acara, acaraFields));
 
-    if (event3?.name || hasEventPayload(event3)) {
-      const acara3Id = formIds.acara3 || formIds.acara;
+    if (!acara3InSameForm && (event3?.name || hasEventPayload(event3))) {
       await run('acara-3', () =>
-        this.submitForm(postId, acara3Id, {
+        this.submitForm(postId, formIds.acara3, {
           _acara_ketiga: 'yes',
           _nama_acara_3: event3.name || 'Ngunduh Mantu',
           _tanggal_acara_3: event3.dateISO || '',

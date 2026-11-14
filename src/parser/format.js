@@ -81,10 +81,10 @@ const TITLE_MAP = {
   bapak: 'Bapak',
   ibu: 'Ibu',
   ibuk: 'Ibu',
-  alm: 'Alm.',
-  almh: 'Almh.',
-  almarhum: 'Alm.',
-  almarhumah: 'Almh.',
+  alm: '(Alm)',
+  almh: '(Almh)',
+  almarhum: '(Alm)',
+  almarhumah: '(Almh)',
   rm: 'Rm.',
 };
 
@@ -106,6 +106,14 @@ export function formatEventTime(raw) {
 
   if (!t || t === '-') return '';
 
+  // Deteksi zona waktu: WITA, WIT, atau default WIB
+  let tz = 'WIB';
+  if (/\bwita\b/i.test(t)) {
+    tz = 'WITA';
+  } else if (/\bwit\b/i.test(t)) {
+    tz = 'WIT';
+  }
+
   const times = [...t.matchAll(/(\d{1,2})[.:](\d{2})/g)].map(
     (m) => `${String(m[1]).padStart(2, '0')}.${m[2]}`,
   );
@@ -113,18 +121,22 @@ export function formatEventTime(raw) {
   const untilDone = /selesai|dst|dst\.|finish/i.test(t);
 
   if (times.length >= 2) {
-    return `${times[0]} - ${times[1]} WIB`;
+    return `${times[0]} - ${times[1]} ${tz}`;
   }
 
   if (times.length === 1) {
     if (untilDone || /sampai/i.test(t)) {
-      return `${times[0]} WIB - Selesai`;
+      return `${times[0]} ${tz} - Selesai`;
     }
-    return `${times[0]} WIB`;
+    return `${times[0]} ${tz}`;
   }
 
   // fallback: minimal rapikan
-  return t.replace(/\bwib\b/gi, 'WIB').replace(/\bselesai\b/gi, 'Selesai');
+  return t
+    .replace(/\bwita\b/gi, 'WITA')
+    .replace(/\bwit\b/gi, 'WIT')
+    .replace(/\bwib\b/gi, 'WIB')
+    .replace(/\bselesai\b/gi, 'Selesai');
 }
 
 /**
@@ -168,12 +180,12 @@ export function formatParentsText(raw) {
     .replace(/\s*&\s*/g, ' & ')
     .replace(/\s+dan\s+/gi, ' dan ');
 
-  // Normalisasi Alm/Almh di depan atau dalam kurung
+  // Normalisasi Alm/Almh di depan atau dalam kurung (Alm) tanpa titik dan (Almh) untuk wanita
   value = value
-    .replace(/\(\s*almh\.?\s*\)/gi, '(Almh.)')
-    .replace(/\(\s*alm\.?\s*\)/gi, '(Alm.)')
-    .replace(/\balmh\.?(?=\s|$)/gi, 'Almh.')
-    .replace(/\balm\.?(?=\s|$)/gi, 'Alm.')
+    .replace(/\(\s*almh\.?\s*\)/gi, '(Almh)')
+    .replace(/\(\s*alm\.?\s*\)/gi, '(Alm)')
+    .replace(/\balmh\.?(?=\s|$)/gi, '(Almh)')
+    .replace(/\balm\.?(?=\s|$)/gi, '(Alm)')
     .replace(/\(\s*r\.?\s*m\.?\s+/gi, '(Rm. ')
     .replace(/\bibuk\.?(?=\s|$|,)/gi, 'Ibu')
     .replace(/\bbapak\.?(?=\s|$|,)/gi, 'Bpk.')
@@ -209,9 +221,9 @@ function ensureParentHonorific(formatted, role) {
     return text;
   }
   const honor = role === 'ibu' ? 'Ibu' : 'Bpk.';
-  // Sisipkan setelah (Alm.)/(Almh.) di depan
-  if (/^\(Almh?\.\)\s+/i.test(text)) {
-    return text.replace(/^(\(Almh?\.\))\s+/i, `$1 ${honor} `);
+  // Sisipkan setelah (Alm)/(Almh) di depan
+  if (/^\(Almh?\)\s+/i.test(text)) {
+    return text.replace(/^(\(Almh?\))\s+/i, `$1 ${honor} `);
   }
   return `${honor} ${text}`;
 }
@@ -220,23 +232,23 @@ function formatParentChunk(chunk) {
   let text = String(chunk || '').trim();
   if (!text) return '';
 
-  // Prefix Alm./Almh. di depan nama (dengan/ tanpa kurung)
+  // Prefix (Alm)/(Almh) di depan nama (dengan/ tanpa kurung)
   let prefix = '';
   const prefixMatch = text.match(/^(?:\(\s*)?(Almh?\.?)(?:\s*\))?\s+/i);
   if (prefixMatch) {
     const raw = prefixMatch[1];
-    prefix = /almh/i.test(raw) ? '(Almh.) ' : '(Alm.) ';
+    prefix = /almh/i.test(raw) ? '(Almh) ' : '(Alm) ';
     text = text.slice(prefixMatch[0].length).trim();
   }
 
-  // Catatan kurung di akhir: (Alm.) / (Rm. ...)
+  // Catatan kurung di akhir: (Alm) / (Almh) / (Rm. ...)
   const m = text.match(/^(.*?)(\([^)]*\))\s*$/);
   const mainRaw = (m?.[1] || text).trim();
   let note = m?.[2] || '';
   if (note) {
     note = note
-      .replace(/\(\s*almh\.?\s*\)/i, '(Almh.)')
-      .replace(/\(\s*alm\.?\s*\)/i, '(Alm.)')
+      .replace(/\(\s*almh\.?\s*\)/i, '(Almh)')
+      .replace(/\(\s*alm\.?\s*\)/i, '(Alm)')
       .replace(/\(\s*r\.?\s*m\.?\s*([^)]*)\)/i, (_, rest) => `(Rm. ${formatPersonName(rest)})`);
   }
 
