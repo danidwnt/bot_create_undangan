@@ -11,7 +11,7 @@ import {
   looksLikeLoveStory,
   parseLoveStories,
 } from '../parser/love-story.js';
-import { getMessageText, getReplyJid, getSenderNumber, isAdminNumber } from '../whatsapp/client.js';
+import { getMessageText, getReplyJid, isAdminNumber, resolveSenderNumber } from '../whatsapp/client.js';
 import {
   resolveMusicByTitle,
   resolveTemplateByTheme,
@@ -96,7 +96,7 @@ export function createCommandHandler({ auth, invitation, editor, logger = consol
       return;
     }
 
-    const sender = getSenderNumber(msg, sock);
+    const sender = await resolveSenderNumber(msg, sock);
     const remoteJid = getReplyJid(msg);
     if (!remoteJid || remoteJid.endsWith('@g.us')) {
       return;

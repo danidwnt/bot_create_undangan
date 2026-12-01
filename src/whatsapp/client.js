@@ -296,17 +296,20 @@ function isLidJid(jid) {
   return String(jid || '').endsWith('@lid');
 }
 
-/**
- * Ambil nomor HP pengirim (bukan LID).
- * WA baru sering kirim remoteJid @lid — nomor asli ada di senderPn / participantPn.
- */
-export function getSenderNumber(msg, sock) {
+function findPhoneDigitsFromKey(msg, sock) {
   if (msg?.key?.fromMe && sock?.user?.id) {
     return extractDigits(sock.user.id);
   }
 
   const key = msg?.key || {};
-  const candidates = [key.participantPn, key.senderPn, key.participant, key.remoteJid];
+  const candidates = [
+    key.participantAlt,
+    key.remoteJidAlt,
+    key.participantPn,
+    key.senderPn,
+    key.participant,
+    key.remoteJid,
+  ];
 
   for (const c of candidates) {
     if (!c || isLidJid(c)) continue;
@@ -314,7 +317,37 @@ export function getSenderNumber(msg, sock) {
     if (n.length >= 8) return n;
   }
 
-  // Fallback terakhir (bisa LID — biasanya tidak cocok ADMIN_NUMBERS)
+  return '';
+}
+
+/**
+ * Ambil nomor HP pengirim (bukan LID).
+ * WA baru sering kirim remoteJid @lid — nomor asli ada di remoteJidAlt / participantAlt / senderPn / participantPn.
+ */
+export function getSenderNumber(msg, sock) {
+  const key = msg?.key || {};
+  return findPhoneDigitsFromKey(msg, sock) || extractDigits(key.participant || key.remoteJid);
+}
+
+/**
+ * Versi async yang juga mencoba resolve @lid via lidMapping Baileys v7+.
+ */
+export async function resolveSenderNumber(msg, sock) {
+  const direct = findPhoneDigitsFromKey(msg, sock);
+  if (direct) return direct;
+
+  const key = msg?.key || {};
+  const lidJid = [key.participant, key.remoteJid].find(isLidJid);
+  if (lidJid && sock?.signalRepository?.lidMapping?.getPNForLID) {
+    try {
+      const pn = await sock.signalRepository.lidMapping.getPNForLID(lidJid);
+      const n = extractDigits(pn);
+      if (n.length >= 8) return n;
+    } catch {
+      // ignore
+    }
+  }
+
   return extractDigits(key.participant || key.remoteJid);
 }
 
