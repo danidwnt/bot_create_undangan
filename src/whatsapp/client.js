@@ -1,8 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import makeWASocket, {
+  Browsers,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   makeCacheableSignalKeyStore,
   useMultiFileAuthState,
 } from '@whiskeysockets/baileys';
@@ -22,7 +24,24 @@ export async function startWhatsApp({ onMessage, logger = console } = {}) {
   ensureSessionDir();
 
   const { state, saveCreds } = await useMultiFileAuthState(config.paths.waSession);
-  const { version } = await fetchLatestBaileysVersion();
+
+  let version;
+  let isLatest = false;
+  try {
+    const waWeb = await fetchLatestWaWebVersion();
+    if (waWeb?.version && waWeb.isLatest) {
+      version = waWeb.version;
+      isLatest = true;
+    }
+  } catch {
+    // fallback ke fetchLatestBaileysVersion
+  }
+  if (!version) {
+    const baileysVer = await fetchLatestBaileysVersion();
+    version = baileysVer.version;
+    isLatest = baileysVer.isLatest;
+  }
+  logger.info(`Menggunakan WA Web v${version.join('.')} (isLatest=${isLatest})`);
 
   /**
    * Hanya terima pesan yang dibuat SETELAH bot siap.
@@ -62,6 +81,7 @@ export async function startWhatsApp({ onMessage, logger = console } = {}) {
         keys: makeCacheableSignalKeyStore(state.keys, pino({ level: 'silent' })),
       },
       logger: pino({ level: 'silent' }),
+      browser: Browsers.ubuntu('Chrome'),
       printQRInTerminal: false,
       syncFullHistory: false,
       markOnlineOnConnect: true,
@@ -113,7 +133,9 @@ export async function startWhatsApp({ onMessage, logger = console } = {}) {
         logger.warn(`WhatsApp disconnected (code=${statusCode}). reconnect=${shouldReconnect}`);
 
         if (shouldReconnect) {
-          await connect();
+          setTimeout(() => {
+            connect().catch((err) => logger.error('Gagal reconnect WhatsApp:', err));
+          }, 3000);
         } else {
           logger.error('Session WhatsApp logout. Hapus sessions/wa lalu jalankan ulang untuk scan QR baru.');
         }
